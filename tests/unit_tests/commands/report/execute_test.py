@@ -16,7 +16,7 @@
 # under the License.
 
 import json  # noqa: TID251
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from urllib.error import URLError
 from uuid import UUID, uuid4
@@ -40,6 +40,7 @@ from superset.commands.report.exceptions import (
 )
 from superset.commands.report.execute import (
     BaseReportState,
+    naive_utcnow,
     ReportNotTriggeredErrorState,
     ReportScheduleStateMachine,
     ReportSuccessState,
@@ -60,6 +61,25 @@ from superset.reports.models import (
 from superset.utils.core import HeaderDataType
 from superset.utils.screenshots import ChartScreenshot
 from tests.integration_tests.conftest import with_feature_flags
+
+
+def test_naive_utcnow_returns_naive_datetime() -> None:
+    """The clock helper must return a naive datetime (no tzinfo) so the value
+    matches what the report scheduling SQLAlchemy models persist."""
+    result = naive_utcnow()
+
+    assert isinstance(result, datetime)
+    assert result.tzinfo is None
+
+
+def test_naive_utcnow_tracks_utc() -> None:
+    """The helper must return the current UTC wall-clock time, i.e. the same
+    instant that the deprecated ``datetime.utcnow()`` produced."""
+    before = datetime.now(timezone.utc).replace(tzinfo=None)
+    result = naive_utcnow()
+    after = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    assert before <= result <= after
 
 
 def test_log_data_with_chart(mocker: MockerFixture) -> None:
