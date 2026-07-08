@@ -15,13 +15,14 @@
 # specific language governing permissions and limitations
 # under the License.
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from superset import db
 from superset.commands.base import BaseCommand
 from superset.commands.report.exceptions import ReportSchedulePruneLogError
+from superset.commands.report.execute import naive_utcnow
 from superset.daos.report import ReportScheduleDAO
 from superset.reports.models import ReportSchedule
 from superset.utils.decorators import transaction
@@ -41,7 +42,7 @@ class AsyncPruneReportScheduleLogCommand(BaseCommand):
 
         for report_schedule in db.session.query(ReportSchedule).all():
             if report_schedule.log_retention is not None:
-                from_date = datetime.utcnow() - timedelta(
+                from_date = naive_utcnow() - timedelta(
                     days=report_schedule.log_retention
                 )
                 try:
